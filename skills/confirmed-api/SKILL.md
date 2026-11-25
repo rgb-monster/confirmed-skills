@@ -216,7 +216,8 @@ Uploaded files are public to anyone with the URL, and they aren't resized or cro
 
 - `GET https://confirmed.show/api/v1/<production>/shows.json` lists public, non-cancelled shows from 30 days back to
   `future_shows_limit` days ahead (default 30). It includes confirmed hosts and acts with bios and socials, built-in
-  meta and `tickets_available`, but no fees, contacts or crew. `show_types=a,b` filters, and `id` fetches one show.
+  meta and `tickets_available`, but no fees, contacts or crew. `breaks` lists each break's length in minutes, in
+  running order, and is empty when there are none. `show_types=a,b` filters, and `id` fetches one show.
 - `GET https://st.confirmed.show/api/<production>/show-types.json` is the published show type metadata. It updates
   only when someone clicks Publish in Confirmed, so use the private `/show-types` for live values.
 
