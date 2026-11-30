@@ -186,15 +186,23 @@ Two different things, both called `meta`:
 ## Acts
 
 An act is a performer (or crew member) the production books. If the act has their own Confirmed account, the record
-merges the production's copy with the act's profile, and `deltas` shows both: `{"prod": {...}, "act": {...}}`.
+merges the production's copy with the act's profile into the one record the production shows.
 
 - Writable fields: `name`, `email`, `phone`, `legal_name`, `notes`, `tags`, `bio`, `bio_extended`, `credits`,
-  `plug`, `website`, `instagram`, `twitter`, `tiktok`, `facebook`, `video_link` (a video for promoting their shows).
+  `plug`, `website`, `instagram`, `twitter`, `tiktok`, `facebook`, `video_link` (a video for promoting their shows),
+  `pronouns` (a list) and `gender` (Confirmed's listed values only, else `422`), `set_length` and `set_length_clean`
+  (whole minutes), `press_quotes` (`[{quote, source, stars}]`, replaces the list). Read-only: `images`, `gigs_in`,
+  `payment_methods`.
 - `POST /acts` needs `name` and returns the act with `201`. An email another act has returns `409` with that act's
   `id`. Use it to update the existing act instead of creating a duplicate.
-- On a **linked** act (one with `global_id`), writing a profile field such as `bio` keeps the production's value
-  over the act's and adds it to `use_prod`. `null` drops the production's value so the act's own shows again.
-  `email` can't change on a linked act (`422`). `notes` and `tags` are always the production's own.
+- On a **linked** act (`linked: true`), writing a profile field such as `bio` keeps the production's value over
+  the act's and adds it to `use_prod`, which lists only the fields showing the production's own value. `null`
+  drops the production's value so the act's own shows again. `email` can't change on a linked act (`422`).
+  `notes` and `tags` are always the production's own.
+- `edits_need_approval: true` on a linked act means the record shows the versions the production approved; edits
+  waiting for approval stay out of it, and approving happens in Confirmed. Sending `null` for a field then shows
+  the act's current version and counts as approving it. An act with `revoked` set took back the production's
+  access and has no `email`; don't try to reach them another way.
 - Act records include contact and payment details. Treat responses as personal data.
 
 ## Team
