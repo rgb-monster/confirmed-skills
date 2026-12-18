@@ -28,6 +28,7 @@ https://confirmed.show/api/v1/<production>/<endpoint>
 | --- | --- |
 | Read-only | Every `GET` in the private API |
 | Read-write | The same, plus creating and updating shows, acts and venues, sending ticket sales, and file uploads |
+| File uploads only | Only `POST /upload-file` |
 | Show control | Only the Showtime endpoints (see the `confirmed-showtime` skill) |
 
 ## Conventions
@@ -81,7 +82,7 @@ Batch writes (`PUT /shows`, `PUT /tickets`) check everything first and write not
 | POST | `/acts` | write | Add an act |
 | PUT | `/acts/{id}` | write | Update an act |
 | GET | `/team` | read | Everyone with access, with role and permissions |
-| POST | `/upload-file?filename=x.png` | write | A signed upload slot for a file |
+| POST | `/upload-file?filename=x.png` | write or uploads | A signed upload slot for a file |
 
 ## Shows
 
