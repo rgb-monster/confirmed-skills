@@ -200,12 +200,16 @@ across every survey. `GET /surveys/{id}` has everything sent through one survey,
   `shows[].spot_types[]`, whose `spot_ids` are the real spots. Compare the keys, don't parse them.
 - `status`: `available` (an empty spot of that type, not reviewed yet), `unavailable` (all filled), `reviewed`, `booked`
   (the act has a spot in that category, offered or confirmed), `claimed` (taken on a self-serve survey; `spot_id` is set).
+- An act who turned down the show, cancelled or didn't turn up also counts as `reviewed`, and setting `reviewed` to
+  `false` doesn't change that. If an act who turned down an offer applies for the show again, they no longer count as
+  reviewed.
 - In a survey, `responses` has one entry per act: `act_id`, `submitted`, `answers` and `applications`, where the
   applications leave out `act_id` and `survey_id`.
 - Applications for cancelled shows are left out. The rest are deleted a day after the show, except claims, so for who has
   performed before, read past shows.
 - `PUT /applications` is per act and show, so it covers all of the act's applications for that show. Reviewed acts can
-  still be booked, and don't get a notification. An act who hasn't applied for the show is a `422`.
+  still be booked, and don't get a notification. They won't get a rolling offer sent to the show's applicants. An act
+  who hasn't applied for the show is a `422`.
 - Booking an act isn't done here: put them on a spot with `spot_updates` on `PUT /shows`.
 
 ## Venues
