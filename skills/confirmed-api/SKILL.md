@@ -27,7 +27,7 @@ https://confirmed.show/api/v1/<production>/<endpoint>
 | Key type | Reaches |
 | --- | --- |
 | Read-only | Every `GET` in the private API, except `rsvp_links` on shows |
-| Read-write | The same, plus creating and updating shows, acts and venues, sending ticket sales, and file uploads |
+| Read-write | The same, plus creating and updating shows, acts and venues, sending ticket sales, marking acts as reviewed, and file uploads |
 | File uploads only | Only `POST /upload-file` |
 | Show control | Only the Showtime endpoints (see the `confirmed-showtime` skill) |
 
@@ -56,7 +56,7 @@ https://confirmed.show/api/v1/<production>/<endpoint>
 | `409` | `{"error": "...", "id": "..."}` | Conflict, such as an act email that another act has (`id` is that act) |
 | `422` | `{"error": "..." or [...]}` | Validation. A list is pydantic-style: `[{"loc": [...], "msg": "...", "type": "..."}]` |
 
-Batch writes (`PUT /shows`, `PUT /tickets`) check everything first and write nothing if any part fails.
+Batch writes (`PUT /shows`, `PUT /tickets`, `PUT /applications`) check everything first and write nothing if any part fails.
 
 ## Endpoints
 
@@ -73,6 +73,10 @@ Batch writes (`PUT /shows`, `PUT /tickets`) check everything first and write not
 | PUT | `/shows/{id}/tickets` | write | Set one show's sales from one source |
 | PUT | `/tickets` | write | Set sales for many shows: `{"updates": [{"show_id", "source", "sales"}]}` |
 | GET | `/show-types` | read | Show types with their metadata; `archived=true` includes archived ones |
+| GET | `/surveys` | read | Surveys with their questions; `archived=true` includes archived ones |
+| GET | `/surveys/{id}` | read | One survey, with the acts' `responses` and the `shows` it covers |
+| GET | `/applications` | read | Applications for upcoming shows: `show_id`, `act_id`, `survey_id`, `ts_from`, `ts_to` |
+| PUT | `/applications` | write | Mark acts as reviewed: `{"updates": [{"show_id", "act_id", "reviewed"}]}` |
 | GET | `/venues` | read | Venues with rooms; `name` filters |
 | GET | `/venues/{id}` | read | One venue |
 | POST | `/venues` | write | Add a venue |
@@ -178,6 +182,31 @@ Two different things, both called `meta`:
 - An empty `sales` list removes that source's numbers from the show.
 - Rows from Confirmed's own ticket imports appear in the breakdown with their `source_type` and `source: null`. Your
   calls never touch them.
+
+## Surveys and applications
+
+Acts apply for spots by answering a survey. `GET /applications?show_id=nan3` answers "who has applied for this show?"
+across every survey. `GET /surveys/{id}` has everything sent through one survey, with the acts' answers.
+
+```json
+{
+  "act_id": "b9b4", "show_id": "nan3", "ts": "2027-02-19 20:00:00", "survey_id": "k7dm",
+  "submitted": "2026-12-20 14:20:11", "status": "available", "spot_key": "act-opener-10",
+  "category": "act", "role": "Opener", "spot_length": 10, "fee": "50", "spot_id": null
+}
+```
+
+- An application is for a type of spot, not one spot. `spot_key` matches the `spot_key` in the survey's
+  `shows[].spot_types[]`, whose `spot_ids` are the real spots. Compare the keys, don't parse them.
+- `status`: `available` (an empty spot of that type, not reviewed yet), `unavailable` (all filled), `reviewed`, `booked`
+  (the act has a spot in that category, offered or confirmed), `claimed` (taken on a self-serve survey; `spot_id` is set).
+- In a survey, `responses` has one entry per act: `act_id`, `submitted`, `answers` and `applications`, where the
+  applications leave out `act_id` and `survey_id`.
+- Applications for cancelled shows are left out. The rest are deleted a day after the show, except claims, so for who has
+  performed before, read past shows.
+- `PUT /applications` is per act and show, so it covers all of the act's applications for that show. Reviewed acts can
+  still be booked, and don't get a notification. An act who hasn't applied for the show is a `422`.
+- Booking an act isn't done here: put them on a spot with `spot_updates` on `PUT /shows`.
 
 ## Venues
 
