@@ -26,7 +26,7 @@ https://confirmed.show/api/v1/<production>/<endpoint>
 
 | Key type | Reaches |
 | --- | --- |
-| Read-only | Every `GET` in the private API |
+| Read-only | Every `GET` in the private API, except `rsvp_links` on shows |
 | Read-write | The same, plus creating and updating shows, acts and venues, sending ticket sales, and file uploads |
 | File uploads only | Only `POST /upload-file` |
 | Show control | Only the Showtime endpoints (see the `confirmed-showtime` skill) |
@@ -62,8 +62,8 @@ Batch writes (`PUT /shows`, `PUT /tickets`) check everything first and write not
 
 | Method | Path | Key | Purpose |
 | --- | --- | --- | --- |
-| GET | `/shows` | read | Shows in a window: `ts_from`, `ts_to` (default 10 days back to 30 ahead), `show_type` |
-| GET | `/shows/{id}` | read | One show |
+| GET | `/shows` | read | Shows in a window: `ts_from`, `ts_to` (default 10 days back to 30 ahead), `show_type`, `rsvp_links` |
+| GET | `/shows/{id}` | read | One show; `rsvp_links` works here too |
 | POST | `/shows` | write | Create one show per date |
 | PUT | `/shows` | write | Update several shows: `{"updates": [{"id", "changes"}]}` |
 | PUT | `/shows/{id}` | write | Update one show: body is the changes |
@@ -134,6 +134,12 @@ and `production` (crew), each in running order.
 - `spot_updates` is `{spot_id: {field: value}}` and patches spots in place. It can't add or remove spots, and a spot
   id that isn't on the show is a `422`.
 - A spot on a settlement can't change its act, status, fee, role or length.
+- `rsvp` on a spot is when the act RSVPed (UTC). Set it with `{"rsvp": true}` in `spot_updates`
+  (stored as the current time) and clear it with `false`. The spot needs a confirmed act, else `422`. Putting a
+  different act on a spot clears it.
+- To let acts RSVP from your own emails, read shows with `rsvp_links=true` and a read-write key (`403` otherwise):
+  each confirmed spot gets an `rsvp_url`. Opening it RSVPs for that act on every spot they have on the show, so send
+  it only to them and never fetch it yourself.
 - Prefer cancelling (`"status": "cancelled"`) to anything destructive. There are no deletes in the API.
 
 ## Show meta and show type metadata
