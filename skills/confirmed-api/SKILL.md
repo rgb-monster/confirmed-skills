@@ -197,8 +197,9 @@ Two different things, both called `meta`:
 - `source` names the feed (letters, digits, underscores, starting with a letter; default `api`). Use one per ticket
   seller, or one seller's numbers will overwrite another's.
 - An empty `sales` list removes that source's numbers from the show.
-- Rows from Confirmed's own ticket imports appear in the breakdown with their `source_type` and `source: null`. Your
-  calls never touch them.
+- Rows from Confirmed's own ticket imports appear in the breakdown with their `source_type` and `source: null`. Rows
+  from a connected ticketing partner have `source_type: "partner"` and the partner's name as `source`. Your calls never
+  touch either.
 
 ## Surveys and applications
 
