@@ -19,17 +19,34 @@ https://confirmed.show/api/v1/<production>/<endpoint>
 ```
 
 - `<production>` is the production's handle, the slug in its Confirmed URLs. Leaving it out gives a `404` that says so.
-- Send the key as `Authorization: Bearer <key>`. `X-API-Token: <key>` and `?token=<key>` work too.
+- Send the key as `Authorization: Bearer <key>`. `X-API-Token: <key>` works too. `?token=<key>` only works with show
+  control keys and deprecated keys.
 - Keys come from the production's **Settings > Data & API** page (https://confirmed.show/to/data). Keep them in an
   environment variable such as `CONFIRMED_API_KEY`, never in code or a browser bundle.
 - Every endpoint allows cross-origin calls, but a key in browser code is readable by anyone. Call from a server.
 
-| Key type | Reaches |
+A key for data has permissions picked when it's created. A `403` names the one that's missing.
+
+| Permission | Allows |
 | --- | --- |
-| Read-only | Every `GET` in the private API, except `rsvp_links` on shows |
-| Read-write | The same, plus creating and updating shows, acts and venues, sending ticket sales, marking acts as reviewed, and file uploads |
-| File uploads only | Only `POST /upload-file` |
-| Show control | Only the Showtime endpoints (see the `confirmed-showtime` skill) |
+| `shows:read`, `shows:write` | Shows, show types, meta fields and basic team details; writing includes `POST /upload-file` |
+| `tickets:read`, `tickets:write` | Ticket sales |
+| `acts:read`, `acts:write` | Acts, without their private details |
+| `venues:read`, `venues:write` | Venues and rooms |
+| `surveys:read`, `surveys:write` | Surveys and applications; writing marks acts as reviewed |
+| `lineups` | `spot_updates`, and naming acts or a status when creating shows |
+| `fees` | `fee` on spots, left out of responses without it |
+| `act_details` | Acts' `email`, `phone`, `legal_name`, `gender` and `payment_methods`, and full `/team` records |
+| `act_notes` | The `notes` a production keeps on its acts |
+| `rsvp_links` | `rsvp_links=true` on shows |
+
+- Write permission includes read. File upload keys reach only `POST /upload-file`, and show control keys only the
+  Showtime endpoints (see the `confirmed-showtime` skill).
+- New keys can't change `ts`, `venue_id`, `room_id` or `status` on a show (`403`). Shows are moved and cancelled in
+  Confirmed, so tell the person to do it there.
+- Deprecated read-only and read-write keys still work. Read-only reads everything. Read-write also changes everything,
+  including moving and cancelling shows.
+- Ask for the fewest permissions the task needs.
 
 ## Conventions
 
@@ -49,9 +66,9 @@ https://confirmed.show/api/v1/<production>/<endpoint>
 
 | Status | Body | Meaning |
 | --- | --- | --- |
-| `400` | plain text | No API token |
+| `400` | plain text | No API token, or a token in the address for a key that only works in a header |
 | `401` | plain text | Unknown token |
-| `403` | plain text | Wrong key type, usually read-only on a write |
+| `403` | plain text or `{"error": "..."}` | The key doesn't have the permission |
 | `404` | `{"error": "..."}` | No record with that id, or unknown endpoint |
 | `409` | `{"error": "...", "id": "..."}` | Conflict, such as an act email that another act has (`id` is that act) |
 | `422` | `{"error": "..." or [...]}` | Validation. A list is pydantic-style: `[{"loc": [...], "msg": "...", "type": "..."}]` |
@@ -132,8 +149,8 @@ and `production` (crew), each in running order.
 `spot_end`, `mc_opens` (host only), `status` (`planning`, `offered`, `confirmed`, `rejected`, `cancelled`, `no-show`).
 
 **Update** fields: `type`, `ts`, `venue_id`, `room_id`, `doors`, `public`, `tags` (replaces), `description`,
-`production_contacts`, `status` (`"cancelled"` cancels, `""` puts it back on), `currency`, `comment`, `meta`, and
-`spot_updates`.
+`production_contacts`, `status` (`"cancelled"` cancels, `""` puts it back on; acts aren't told), `currency`, `comment`, `meta`, and
+`spot_updates`. `ts`, `venue_id`, `room_id` and `status` need a deprecated read-write key.
 
 - `spot_updates` is `{spot_id: {field: value}}` and patches spots in place. It can't add or remove spots, and a spot
   id that isn't on the show is a `422`.
@@ -141,10 +158,10 @@ and `production` (crew), each in running order.
 - `rsvp` on a spot is when the act RSVPed (UTC). Set it with `{"rsvp": true}` in `spot_updates`
   (stored as the current time) and clear it with `false`. The spot needs a confirmed act, else `422`. Putting a
   different act on a spot clears it.
-- To let acts RSVP from your own emails, read shows with `rsvp_links=true` and a read-write key (`403` otherwise):
+- To let acts RSVP from your own emails, read shows with `rsvp_links=true` and the `rsvp_links` permission:
   each confirmed spot gets an `rsvp_url`. Opening it RSVPs for that act on every spot they have on the show, so send
   it only to them and never fetch it yourself.
-- Prefer cancelling (`"status": "cancelled"`) to anything destructive. There are no deletes in the API.
+- There are no deletes in the API.
 
 ## Show meta and show type metadata
 
